@@ -157,6 +157,9 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 #drawPile:before{content:'comprar';position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000}
 .fly{position:fixed;z-index:60;width:52px;height:76px;border-radius:9px;border:3px solid #fff;background:#111;color:#facc15;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;pointer-events:none;box-shadow:0 16px 32px rgba(0,0,0,.55);transition:all .65s cubic-bezier(.25,.8,.3,1)}
 .fly.face{font-size:26px}
+
+#drawPile{position:fixed;left:3vw;top:13vh;z-index:9}
+#table{transition:background 1s ease}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -387,6 +390,8 @@ function render(){if(!view)return;animateEvent(view.event);const n=view.players.
  disc.style.outline='5px solid '+{red:'#dc2626',blue:'#2563eb',green:'#16a34a',yellow:'#eab308'}[view.color];
  document.getElementById('drawPile').textContent='UNO';
  document.getElementById('dirArrow').className=view.dir<0?'rev':'';
+ const tc={red:['#fdba74','#f97316','#dc2626','#991b1b'],blue:['#93c5fd','#3b82f6','#1d4ed8','#172554'],green:['#86efac','#22c55e','#15803d','#052e16'],yellow:['#fde68a','#facc15','#ca8a04','#713f12']}[view.color];
+ document.getElementById('table').style.background=`radial-gradient(ellipse at 50% 45%,${tc[0]},${tc[1]} 35%,${tc[2]} 68%,${tc[3]})`;
  const pend=document.getElementById('pending');
  pend.style.display=view.pending?'block':'none';pend.textContent='Acumulado: +'+view.pending+' cartas!';
  document.getElementById('log').textContent=view.log||'';
