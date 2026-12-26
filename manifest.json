@@ -1,1 +1,1 @@
-{"background_color":"#05070d","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"pt-BR","name":"Assistente Pessoal","short_name":"JARVIS","start_url":".","theme_color":"#05070d"}
+{"name":"Minha Letra","short_name":"Minha Letra","start_url":".","display":"standalone","background_color":"#111111","theme_color":"#7c3aed","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}
