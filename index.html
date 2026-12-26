@@ -99,6 +99,31 @@ body{background:radial-gradient(circle at 50% 42%,#f97316,#dc2626 45%,#7f1d1d 85
 #drawPile{background:#111;transform:rotate(7deg)}
 #drawPile:after{content:'';position:absolute;inset:22px -6px;background:#dc2626;border-radius:50%;transform:rotate(-24deg);z-index:-1}
 h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
+
+/* Horizontal estilo fotos */
+#rotate{display:none}
+@media (orientation:portrait){#rotate{display:flex;position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 40%,#f97316,#991b1b);align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:900;flex-direction:column;gap:8px}}
+#game{position:relative}
+#table{margin:2px 6px;border-radius:50%/48%}
+#topbar{position:absolute;top:0;left:0;right:0;z-index:6;background:transparent;border:0;pointer-events:none}
+#topbar button{pointer-events:auto}
+#roomLabel,#turnLabel{background:rgba(0,0,0,.45);padding:5px 14px;border-radius:99px;font-weight:800;backdrop-filter:blur(8px)}
+#log{position:absolute;top:44px;left:50%;transform:translateX(-50%);z-index:6;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#hand{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);z-index:7;min-height:0;padding:0;overflow:visible;max-width:96vw}
+.ucard{flex:0 0 11.5vh;height:17vh;min-width:52px;min-height:78px}
+.ucard .big{font-size:6vh}
+#actions{position:absolute;bottom:14px;left:0;right:0;z-index:8;pointer-events:none;padding:0 16px;justify-content:space-between}
+#actions button{pointer-events:auto;flex:0 0 auto;width:auto;padding:14px 26px;font-size:18px;border-radius:16px;border:2px solid rgba(255,255,255,.75)}
+#drawBtn{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 8px 0 #14532d,0 16px 28px rgba(0,0,0,.45)}
+#unoBtn{background:linear-gradient(180deg,#fde047,#eab308);color:#7f1d1d;box-shadow:0 8px 0 #a16207,0 16px 28px rgba(0,0,0,.45)}
+#passBtn{background:linear-gradient(180deg,#60a5fa,#2563eb);box-shadow:0 8px 0 #1e3a8a,0 16px 28px rgba(0,0,0,.45)}
+#emotes{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:8;flex-direction:column;gap:7px;padding:0}
+#emotes button{width:46px;height:46px;border-radius:14px;font-size:23px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.75));border:2px solid #f59e0b;box-shadow:0 5px 0 rgba(0,0,0,.35);padding:0}
+.seat{width:150px}
+.backs{height:64px}.backs i{width:40px;height:58px}
+.pile{width:11vh;height:16vh;min-width:56px;min-height:82px;font-size:34px}
+#center{gap:22px}
+#pending{top:70%;z-index:6;font-size:17px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -114,6 +139,7 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 <p style="opacity:.85;font-size:14px">Regras da casa: 7 troca de mão com quem você escolher • 0 gira as mãos da mesa • +2 e +4 acumulam entre si • sem carta da cor, compra 1.</p>
 </div>
 
+<div id="rotate">🔄<br>Vire o celular deitado<br><small>o jogo é em tela horizontal, igual às fotos</small></div>
 <div id="game">
 <div id="topbar"><span id="roomLabel"></span><span id="turnLabel"></span><button style="width:auto;padding:7px 12px;margin:0" class="ghost" onclick="location.reload()">Sair</button></div>
 <div id="table"><div id="dirArrow"><div></div></div><div id="seats"></div>
@@ -133,7 +159,7 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 
 <script>
 const COLORS=['red','blue','green','yellow'],CN={red:'vermelho',blue:'azul',green:'verde',yellow:'amarelo'};
-const EMOTES=['😀','😂','😎','🔥','👏','😱','🤔','💪','🎉','😜'];
+const EMOTES=['😂','🔥','👏','😱','💪','🎉'];
 let me={id:'p'+Math.random().toString(36).slice(2,8),name:''};
 let mode='solo',peer=null,conns={},hostConn=null,roomCode='';
 let S=null; // authoritative state (host/solo)
@@ -278,7 +304,7 @@ function joinRoom2(){mode='guest';
   });
   hostConn.on('error',()=>alert('Não achei essa sala. Confira o código.'));
  })}
-function showGame(label){document.getElementById('home').style.display='none';
+function showGame(label){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}document.getElementById('home').style.display='none';
  const g=document.getElementById('game');g.style.display='flex';
  document.getElementById('roomLabel').textContent=label;
  document.getElementById('emotes').innerHTML=EMOTES.map(e=>`<button onclick="act({t:'emote',e:'${e}'})">${e}</button>`).join('')}
