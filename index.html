@@ -44,11 +44,11 @@ button.sec{background:#2563eb}button.ghost{background:rgba(255,255,255,.15)}
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
 <div class="card"><label>Seu nome na mesa</label><input id="myName" maxlength="16" placeholder="Ex.: Jose">
-<button onclick="createRoom()">Criar sala para amigos</button>
+<button id="btnCreate">Criar sala para amigos</button>
 <input id="joinCode" maxlength="6" placeholder="Código da sala" style="text-transform:uppercase">
-<button class="sec" onclick="joinRoom()">Entrar na sala</button></div>
+<button class="sec" id="btnJoin">Entrar na sala</button></div>
 <div class="card"><label>Jogar com bots</label><select id="botCount"><option value="1">1 bot</option><option value="2">2 bots</option><option value="3" selected>3 bots</option><option value="5">5 bots</option></select>
-<button class="ghost" onclick="startSolo()">Jogar com bots agora</button></div>
+<button class="ghost" id="btnSolo">Jogar com bots agora</button></div>
 <div class="card" id="lobby" style="display:none"><h3>Sala <span id="roomCode"></span></h3><div id="lobbyList"></div>
 <button id="startBtn" onclick="hostStart()" style="display:none">Começar o jogo</button>
 <p id="lobbyHint">Compartilhe o código com seus amigos. Eles abrem este mesmo link, escrevem o nome e entram com o código.</p></div>
@@ -278,5 +278,9 @@ function showEmote(pid,e){const seat=document.getElementById('seat-'+pid);
  if(seat){b.style.left=seat.style.left;b.style.top=seat.style.top}
  else{b.style.left='50%';b.style.top='88%'}
  document.getElementById('table').appendChild(b);setTimeout(()=>b.remove(),2400)}
+document.getElementById('btnCreate').addEventListener('click',createRoom);
+document.getElementById('btnJoin').addEventListener('click',joinRoom);
+document.getElementById('btnSolo').addEventListener('click',startSolo);
+window.addEventListener('error',e=>{const d=document.createElement('div');d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#dc2626;color:#fff;padding:10px;z-index:99';d.textContent='Erro: '+e.message;document.body.appendChild(d)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
