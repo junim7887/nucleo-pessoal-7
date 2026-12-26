@@ -131,6 +131,26 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 .seat{width:138px}
 #drawPile{cursor:pointer}
 #drawPile:active{transform:rotate(7deg) scale(.94)}
+
+/* Cartas fieis + caber na tela */
+.red{background:#ed1c24}.blue{background:#0072bc}.green{background:#00a651}.yellow{background:#ffd400}
+.ucard,.pile.face{border:5px solid #fff;border-radius:13px;position:relative;overflow:hidden;box-shadow:0 10px 22px rgba(0,0,0,.5)}
+.ucard:before,.pile.face:before{content:'';position:absolute;left:-18%;right:-18%;top:7%;bottom:7%;background:#fff;border-radius:50%;transform:rotate(-24deg)}
+.ucard .big,.pile.face .big{position:relative;z-index:2;font-weight:900;font-style:italic;font-size:44px;line-height:1;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.pile.face{display:flex;align-items:center;justify-content:center}
+.ucard.red .big{color:#ed1c24}.ucard.blue .big{color:#0072bc}.ucard.green .big{color:#00a651}.ucard.yellow .big{color:#e0a800}
+.pile.face.red .big{color:#ed1c24}.pile.face.blue .big{color:#0072bc}.pile.face.green .big{color:#00a651}.pile.face.yellow .big{color:#e0a800}
+.ucard .corner,.pile.face .corner{color:#fff!important;text-shadow:1px 1px 2px rgba(0,0,0,.6);font-size:16px}
+.ucard.yellow .corner,.pile.face.yellow .corner{color:#7c5a00!important}
+.ucard.wild,.pile.face.wild{background:#111}
+.ucard.wild:before,.pile.face.wild:before{background:conic-gradient(#ed1c24 0 25%,#0072bc 0 50%,#00a651 0 75%,#ffd400 0)}
+.ucard.wild .big,.pile.face.wild .big{color:#fff;text-shadow:2px 2px 0 #000}
+.ucard small{display:none}
+#hand{max-width:98vw}
+#table{margin:0 4px}
+.seat{width:124px}.backs{height:52px}.backs i{width:34px;height:50px}
+.plate .nm{font-size:13px}
+#center{top:46%}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -339,7 +359,7 @@ function render(){if(!view)return;const n=view.players.length;
   d.innerHTML=`<div class="backs">${backs}</div><div class="plate"><span class="avatar">${p.bot?'🤖':'👤'}</span><span class="nm">${esc(p.name)}</span><span class="badge">${p.count}</span>${view.unoPending===p.id?'<span class="catch">!</span>':''}</div>`;
   seats.appendChild(d)});
  const disc=document.getElementById('discard'),t=view.discard;
- disc.className='pile '+(t.c==='wild'?'wild':t.c);disc.innerHTML=label(t);
+ disc.className='pile face '+(t.c==='wild'?'wild':t.c);disc.innerHTML='<b class="corner tl">'+label(t)+'</b><span class="big">'+label(t)+'</span><b class="corner br">'+label(t)+'</b>';
  disc.style.outline='5px solid '+{red:'#dc2626',blue:'#2563eb',green:'#16a34a',yellow:'#eab308'}[view.color];
  document.getElementById('drawPile').textContent='UNO';
  document.getElementById('dirArrow').className=view.dir<0?'rev':'';
@@ -353,7 +373,8 @@ function render(){if(!view)return;const n=view.players.length;
  document.getElementById('passBtn').style.display=myTurn&&view.drew&&!view.pending?'block':'none';
  const hand=document.getElementById('hand');hand.innerHTML='';
  const myHand=view.players[myIdx].hand||[];
- myHand.forEach((c,i)=>{const d=document.createElement('div');
+ const cw=Math.min(76,Math.max(40,(innerWidth*0.94)/(myHand.length*0.72+0.28)));
+ myHand.forEach((c,i)=>{const d=document.createElement('div');d.style.flex='0 0 '+cw+'px';d.style.height=(cw*1.45)+'px';d.style.marginLeft=i?(-cw*0.28)+'px':'0';
   const can=myTurn&&view.phase==='play'&&playableView(c);
   d.className='ucard '+(c.c==='wild'?'wild':c.c)+(can?' playable':myTurn?' dim':'');
   d.innerHTML='<b class="corner tl">'+label(c)+'</b><span class="big">'+label(c)+'</span><b class="corner br">'+label(c)+'</b><small>'+sub(c)+'</small>';
