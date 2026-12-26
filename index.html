@@ -124,6 +124,13 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 .pile{width:11vh;height:16vh;min-width:56px;min-height:82px;font-size:34px}
 #center{gap:22px}
 #pending{top:70%;z-index:6;font-size:17px;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+
+#unoBtn{position:fixed;right:5vw;bottom:16vh;z-index:30;font-size:44px;font-weight:900;font-style:italic;padding:22px 38px;border-radius:24px;background:linear-gradient(180deg,#fde047,#f59e0b);color:#7f1d1d;border:4px solid #fff;box-shadow:0 12px 0 #92400e,0 26px 50px rgba(0,0,0,.5);animation:unopulse .55s ease-in-out infinite alternate}
+@keyframes unopulse{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.14) rotate(3deg)}}
+.catch{background:#dc2626;color:#fff;border:2px solid #fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;animation:unopulse .4s infinite alternate;cursor:pointer}
+.seat{width:138px}
+#drawPile{cursor:pointer}
+#drawPile:active{transform:rotate(7deg) scale(.94)}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -146,7 +153,7 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 <div id="center"><div class="pile" id="drawPile" onclick="act({t:'draw'})">UNO</div><div class="pile" id="discard"></div></div>
 <div id="pending"></div></div>
 <div id="log"></div>
-<div id="actions"><button id="drawBtn" onclick="act({t:'draw'})">Comprar carta</button><button id="passBtn" class="sec" onclick="act({t:'pass'})" style="display:none">Passar a vez</button><button id="unoBtn" class="ghost" onclick="act({t:'uno'})">Gritar UNO!</button></div>
+<div id="actions"><button id="passBtn" class="sec" onclick="act({t:'pass'})" style="display:none">Passar a vez</button><button id="unoBtn" onclick="act({t:'uno'})" style="display:none">UNO!</button></div>
 <div id="hand"></div>
 <div id="emotes"></div>
 </div>
@@ -174,7 +181,7 @@ function label(card){return {skip:'⊘',rev:'⇄','+2':'+2','+4':'+4',wild:'★'
 function sub(card){return {skip:'pula',rev:'inverte','+2':'compra 2','+4':'compra 4',wild:'coringa'}[card.v]||''}
 
 function newGame(players){
- S={players:players.map(p=>({...p,hand:[]})),deck:buildDeck(),discard:[],turn:0,dir:1,color:null,pending:0,phase:'play',drew:false,log:'',winner:null,swapFor:null};
+ S={players:players.map(p=>({...p,hand:[]})),deck:buildDeck(),discard:[],turn:0,dir:1,color:null,pending:0,phase:'play',drew:false,log:'',winner:null,swapFor:null,unoPending:null};
  for(let r=0;r<7;r++)for(const p of S.players)p.hand.push(drawCard());
  let first;do{first=drawCard();if(first.c==='wild')S.deck.push(first)}while(first.c==='wild');
  S.discard.push(first);S.color=first.c;
@@ -196,7 +203,11 @@ function doAction(pid,a){
  if(!S||S.winner)return;
  const pi=S.players.findIndex(p=>p.id===pid);if(pi<0)return;
  if(a.t==='emote'){broadcastEmote(pid,a.e);return}
- if(a.t==='uno'){S.log=S.players[pi].name+' gritou UNO! 📣';broadcast();return}
+ if(a.t==='uno'){if(S.unoPending===pid){S.unoPending=null;S.log=S.players[pi].name+' gritou UNO! 📣'}broadcast();return}
+ if(a.t==='catch'){const ti=S.players.findIndex(x=>x.id===a.target);
+   if(S.unoPending===a.target&&ti>=0&&ti!==pi){S.players[ti].hand.push(drawCard(),drawCard());
+   S.log='🚨 '+S.players[pi].name+' pegou '+S.players[ti].name+': não gritou UNO! Comprou 2 cartas de castigo.';S.unoPending=null}
+   broadcast();return}
  if(S.phase==='swap'){
    if(pid!==S.swapFor)return;
    const ti=S.players.findIndex(p=>p.id===a.target);if(ti<0||ti===pi)return;
@@ -220,6 +231,7 @@ function doAction(pid,a){
    if(card.c==='wild'&&!a.color)return;
    p.hand.splice(a.i,1);S.discard.push(card);S.color=card.c==='wild'?a.color:card.c;S.drew=false;
    S.log=p.name+' jogou '+label(card)+(card.c==='wild'?' e escolheu '+CN[S.color]:' '+CN[card.c])+'.';
+   if(p.hand.length===1){S.unoPending=pid;S.log+=' Ficou com 1 carta: precisa gritar UNO!'}else if(S.unoPending===pid)S.unoPending=null;
    if(p.hand.length===0){S.winner=p.name;S.log='🏆 '+p.name+' venceu!';broadcast();return}
    if(card.v==='+2'||card.v==='+4'){S.pending+=parseInt(card.v[1]);
      S.log+=' Acumulou para +'+S.pending+'! Quem vem pode empilhar +2/+4 ou comprar.';advance(1)}
@@ -236,7 +248,10 @@ function doAction(pid,a){
 }
 /* bots */
 let botTimer=null;
-function maybeBot(){clearTimeout(botTimer);if(!S||S.winner)return;
+function maybeBot(){if(S&&S.unoPending){const victim=S.players.find(x=>x.id===S.unoPending);
+ const catcher=S.players.find(x=>x.bot&&x.id!==S.unoPending);
+ if(victim&&catcher&&Math.random()<0.8)setTimeout(()=>doAction(catcher.id,{t:'catch',target:victim.id}),2600)}
+ clearTimeout(botTimer);if(!S||S.winner)return;
  const cur=S.phase==='swap'?S.players.find(p=>p.id===S.swapFor):S.players[S.turn];
  if(cur&&cur.bot)botTimer=setTimeout(()=>botAct(cur),1100)}
 function botAct(p){
@@ -248,7 +263,7 @@ function botAct(p){
  const i=idxs[0],card=p.hand[i];let color=null;
  if(card.c==='wild'){const cnt={};p.hand.forEach(c=>{if(c.c!=='wild')cnt[c.c]=(cnt[c.c]||0)+1});
    color=COLORS.sort((a,b)=>(cnt[b]||0)-(cnt[a]||0))[0]}
- if(p.hand.length===2)setTimeout(()=>doAction(p.id,{t:'uno'}),300);
+ if(p.hand.length===2&&Math.random()<0.75)setTimeout(()=>doAction(p.id,{t:'uno'}),900);
  doAction(p.id,{t:'play',i,color});
 }
 function score(c){return c.v==='+4'?9:c.v==='+2'?8:c.v==='7'?7:c.v==='0'?6:c.v==='skip'||c.v==='rev'?5:c.c==='wild'?4:parseInt(c.v)||0}
@@ -257,7 +272,7 @@ function score(c){return c.v==='+4'?9:c.v==='+2'?8:c.v==='7'?7:c.v==='0'?6:c.v==
 function sanitize(forId){return{players:S.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,
  count:p.hand.length,hand:p.id===forId?p.hand:null})),
  discard:topCard(),color:S.color,turn:S.turn,dir:S.dir,pending:S.pending,phase:S.phase,
- swapFor:S.swapFor,drew:S.drew,log:S.log,winner:S.winner,deckCount:S.deck.length}}
+ swapFor:S.swapFor,unoPending:S.unoPending,drew:S.drew,log:S.log,winner:S.winner,deckCount:S.deck.length}}
 function broadcast(){if(mode==='host'){for(const id in conns)conns[id].send({t:'state',s:sanitize(id)})}
  view=sanitize(me.id);render()}
 function broadcastEmote(pid,e){if(mode==='host')for(const id in conns)conns[id].send({t:'emote',pid,e});showEmote(pid,e)}
@@ -320,7 +335,8 @@ function render(){if(!view)return;const n=view.players.length;
   const d=document.createElement('div');d.className='seat'+(view.turn===i?' turn':'');
   d.style.left=x+'%';d.style.top=y+'%';d.id='seat-'+p.id;
   const backs=Array.from({length:Math.min(p.count,13)},(_,k)=>`<i style="transform:rotate(${(k-Math.min(p.count,13)/2)*5}deg) translateX(${k*7-Math.min(p.count,13)*3.5}px)"></i>`).join('');
-  d.innerHTML=`<div class="backs">${backs}</div><div class="plate"><span class="avatar">${p.bot?'🤖':'👤'}</span><span class="nm">${esc(p.name)}</span><span class="badge">${p.count}</span></div>`;
+  d.onclick=()=>{if(view.unoPending===p.id)act({t:'catch',target:p.id})};
+  d.innerHTML=`<div class="backs">${backs}</div><div class="plate"><span class="avatar">${p.bot?'🤖':'👤'}</span><span class="nm">${esc(p.name)}</span><span class="badge">${p.count}</span>${view.unoPending===p.id?'<span class="catch">!</span>':''}</div>`;
   seats.appendChild(d)});
  const disc=document.getElementById('discard'),t=view.discard;
  disc.className='pile '+(t.c==='wild'?'wild':t.c);disc.innerHTML=label(t);
@@ -332,8 +348,8 @@ function render(){if(!view)return;const n=view.players.length;
  document.getElementById('log').textContent=view.log||'';
  const myTurn=view.turn===myIdx&&!view.winner;
  document.getElementById('turnLabel').textContent=view.winner?'Fim de jogo':myTurn?'⭐ Sua vez!':'Vez de '+view.players[view.turn].name;
- document.getElementById('drawBtn').textContent=view.pending?'Comprar +'+view.pending:'Comprar carta';
- document.getElementById('drawBtn').disabled=!myTurn;
+ document.getElementById('drawPile').style.outline=myTurn?'4px solid #facc15':'none';
+ document.getElementById('unoBtn').style.display=view.unoPending===me.id?'block':'none';
  document.getElementById('passBtn').style.display=myTurn&&view.drew&&!view.pending?'block':'none';
  const hand=document.getElementById('hand');hand.innerHTML='';
  const myHand=view.players[myIdx].hand||[];
