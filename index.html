@@ -165,6 +165,16 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 #drawArrow{position:absolute;left:16%;top:44%;z-index:12;display:none;flex-direction:column;align-items:center;font-size:64px;color:#facc15;text-shadow:0 0 18px #f59e0b,0 4px 8px #000;cursor:pointer;animation:arrowbounce .6s ease-in-out infinite alternate}
 #drawArrow span{font-size:16px;font-weight:900;color:#fff}
 @keyframes arrowbounce{from{transform:translateX(14px)}to{transform:translateX(-14px)}}
+
+.stealArrow{position:absolute;left:50%;top:-74px;transform:translateX(-50%);z-index:15;font-size:52px;color:#facc15;text-shadow:0 0 20px #f59e0b,0 4px 8px #000;display:flex;flex-direction:column;align-items:center;cursor:pointer;animation:stealbounce .5s ease-in-out infinite alternate}
+.stealArrow span{font-size:15px;font-weight:900;color:#fff;background:#dc2626;padding:2px 12px;border-radius:99px;border:2px solid #fff}
+@keyframes stealbounce{from{transform:translateX(-50%) translateY(-8px)}to{transform:translateX(-50%) translateY(10px)}}
+.seat{cursor:pointer}
+.confetti{position:fixed;top:-20px;width:11px;height:17px;z-index:80;pointer-events:none;animation:fall 3.4s linear forwards;border-radius:2px}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.7}}
+#table{background-image:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.28),transparent 55%)}
+.ucard{will-change:transform}
+.fly{will-change:transform,left,top}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -246,7 +256,7 @@ function doAction(pid,a){
    if(pid!==S.swapFor)return;
    const ti=S.players.findIndex(p=>p.id===a.target);if(ti<0||ti===pi)return;
    [S.players[pi].hand,S.players[ti].hand]=[S.players[ti].hand,S.players[pi].hand];
-   S.log=S.players[pi].name+' jogou 7 e trocou de mão com '+S.players[ti].name+'! 🔄';
+   emit({t:'steal',pid,target:a.target});S.log=S.players[pi].name+' jogou 7 e roubou as cartas de '+S.players[ti].name+'! 🔄';
    S.phase='play';S.swapFor=null;advance(1);broadcast();maybeBot();return;
  }
  if(pi!==S.turn)return;
@@ -361,18 +371,26 @@ function showGame(label){document.getElementById('drawPile').style.display='flex
 function esc(s){return s.replace(/[<>&"]/g,'')}
 
 /* render */
-let lastSeq=0;
+let lastSeq=0,AC=null;
+function beep(f){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.25);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.25)}catch(e){}}
+function confetti(){for(let i=0;i<90;i++){const c=document.createElement('div');c.className='confetti';c.style.left=Math.random()*100+'vw';c.style.background=['#ed1c24','#0072bc','#00a651','#ffd400'][i%4];c.style.animationDelay=(Math.random()*.8)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),4200)}}
 function animateEvent(ev){if(!ev||ev.seq===lastSeq)return;lastSeq=ev.seq;
  const deck=document.getElementById('drawPile').getBoundingClientRect();
  const disc=document.getElementById('discard').getBoundingClientRect();
  const seat=document.getElementById('seat-'+ev.pid);
  const target=seat?seat.getBoundingClientRect():{left:innerWidth/2-26,top:innerHeight-110,width:52,height:76};
- if(ev.t==='draw'){for(let k=0;k<ev.count;k++){setTimeout(()=>{
+ if(ev.t==='draw'){beep(330);for(let k=0;k<ev.count;k++){setTimeout(()=>{
    const f=document.createElement('div');f.className='fly';f.textContent='UNO';
    f.style.left=deck.left+'px';f.style.top=deck.top+'px';document.body.appendChild(f);
    requestAnimationFrame(()=>{f.style.left=(target.left+target.width/2-26)+'px';f.style.top=(target.top+target.height/2-38)+'px';f.style.transform='rotate(14deg) scale(.8)';f.style.opacity='.25'});
    setTimeout(()=>f.remove(),720)},k*420)}}
- if(ev.t==='play'){const f=document.createElement('div');f.className='fly face '+(ev.card.c==='wild'?'wild':ev.card.c);
+ if(ev.t==='steal'){const other=document.getElementById('seat-'+ev.target);
+ const o=other?other.getBoundingClientRect():target;
+ for(let k=0;k<5;k++){setTimeout(()=>{const f=document.createElement('div');f.className='fly';f.textContent='UNO';
+  f.style.left=(o.left+o.width/2-26)+'px';f.style.top=(o.top+o.height/2-38)+'px';document.body.appendChild(f);
+  requestAnimationFrame(()=>{f.style.left=(target.left+target.width/2-26)+'px';f.style.top=(target.top+target.height/2-38)+'px';f.style.transform='rotate(360deg) scale(.85)';f.style.opacity='.3'});
+  setTimeout(()=>f.remove(),760)},k*130)}beep(880)}
+ if(ev.t==='play'){beep(520);const f=document.createElement('div');f.className='fly face '+(ev.card.c==='wild'?'wild':ev.card.c);
    f.textContent=label(ev.card);f.style.left=(target.left+target.width/2-26)+'px';f.style.top=(target.top+target.height/2-38)+'px';
    document.body.appendChild(f);
    requestAnimationFrame(()=>{f.style.left=(disc.left+disc.width/2-26)+'px';f.style.top=(disc.top+disc.height/2-38)+'px';f.style.transform='rotate(-8deg) scale(1.25)'});
@@ -387,9 +405,10 @@ function render(){if(!view)return;animateEvent(view.event);const n=view.players.
   const [x,y]=slots[(rel-1)%slots.length];
   const d=document.createElement('div');d.className='seat'+(view.turn===i?' turn':'');
   d.style.left=x+'%';d.style.top=y+'%';d.id='seat-'+p.id;
+  const steal=view.phase==='swap'&&view.swapFor===me.id?'<div class="stealArrow">⬇<span>roubar</span></div>':'';
   const backs=Array.from({length:Math.min(p.count,13)},(_,k)=>`<i style="transform:rotate(${(k-Math.min(p.count,13)/2)*5}deg) translateX(${k*7-Math.min(p.count,13)*3.5}px)"></i>`).join('');
-  d.onclick=()=>{if(view.unoPending===p.id)act({t:'catch',target:p.id})};
-  d.innerHTML=`<div class="backs">${backs}</div><div class="plate"><span class="avatar">${p.bot?'🤖':'👤'}</span><span class="nm">${esc(p.name)}</span><span class="badge">${p.count}</span>${view.unoPending===p.id?'<span class="catch">!</span>':''}</div>`;
+  d.onclick=()=>{if(view.phase==='swap'&&view.swapFor===me.id)act({t:'swap',target:p.id});else if(view.unoPending===p.id)act({t:'catch',target:p.id})};
+  d.innerHTML=steal+`<div class="backs">${backs}</div><div class="plate"><span class="avatar">${p.bot?'🤖':'👤'}</span><span class="nm">${esc(p.name)}</span><span class="badge">${p.count}</span>${view.unoPending===p.id?'<span class="catch">!</span>':''}</div>`;
   seats.appendChild(d)});
  const disc=document.getElementById('discard'),t=view.discard;
  disc.className='pile face '+(t.c==='wild'?'wild':t.c);disc.innerHTML='<b class="corner tl">'+label(t)+'</b><span class="big">'+label(t)+'</span><b class="corner br">'+label(t)+'</b>';
@@ -422,10 +441,10 @@ function render(){if(!view)return;animateEvent(view.event);const n=view.players.
  if(view.phase==='swap'&&view.swapFor===me.id){
   document.getElementById('swapList').innerHTML=view.players.filter(p=>p.id!==me.id)
    .map(p=>`<button class="sec" onclick="pickSwap('${p.id}')">${esc(p.name)} (${p.count} cartas)</button>`).join('');
-  document.getElementById('swapModal').style.display='flex';
+  document.getElementById('swapModal').style.display='none';document.getElementById('log').textContent='🃏 7! Clique na seta de quem você quer roubar as cartas!';
  }else document.getElementById('swapModal').style.display='none';
  if(view.winner){document.getElementById('winText').textContent='🏆 '+view.winner+' venceu!';
-  document.getElementById('winModal').style.display='flex'}
+  document.getElementById('winModal').style.display='flex';if(!window._conf){window._conf=1;confetti();beep(1046)}}
 }
 function playableView(card){if(view.pending>0)return card.v==='+2'||card.v==='+4';
  return card.c==='wild'||card.c===view.color||card.v===view.discard.v}
