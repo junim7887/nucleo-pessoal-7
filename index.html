@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Uno com Amigos</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111827">
-<script src="peerjs.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:radial-gradient(circle at 50% 35%,#14532d,#052e16 70%);color:#fff;min-height:100dvh;overflow-x:hidden}
 #home{max-width:460px;margin:auto;padding:28px 18px}h1{font-size:44px;text-align:center;margin:10px}h1 span{color:#facc15}
@@ -184,7 +183,9 @@ function startSolo(){if(!myName())return;mode='solo';const bots=[];
  for(let i=0;i<+document.getElementById('botCount').value;i++)bots.push({id:'bot'+i,name:names[i],bot:true});
  showGame('Você x bots');newGame([{id:me.id,name:me.name},...bots])}
 let lobbyPlayers=[];
-function createRoom(){if(!myName())return;mode='host';
+function loadPeer(cb){if(window.Peer)return cb();const sc=document.createElement('script');sc.src='peerjs.min.js';sc.onload=cb;sc.onerror=()=>alert('Não carregou a conexão. Verifique a internet e tente de novo.');document.head.appendChild(sc)}
+function createRoom(){if(!myName())return;loadPeer(createRoom2)}
+function createRoom2(){mode='host';
  roomCode=Math.random().toString(36).slice(2,8).toUpperCase();document.getElementById('lobby').style.display='block';document.getElementById('roomCode').textContent=roomCode;document.getElementById('lobbyHint').textContent='Criando a sala, um instante...';
  peer=new Peer('uno-amigos-'+roomCode);
  peer.on('open',()=>{document.getElementById('lobby').style.display='block';
@@ -202,7 +203,8 @@ function createRoom(){if(!myName())return;mode='host';
 function renderLobby(){document.getElementById('lobbyList').innerHTML=lobbyPlayers.map(p=>'👤 '+esc(p.name)).join('<br>')}
 function hostStart(){if(lobbyPlayers.length<2){alert('Espere pelo menos 1 amigo entrar, ou jogue com bots.');return}
  showGame('Sala '+roomCode);newGame(lobbyPlayers)}
-function joinRoom(){if(!myName())return;mode='guest';
+function joinRoom(){if(!myName())return;loadPeer(joinRoom2)}
+function joinRoom2(){mode='guest';
  roomCode=document.getElementById('joinCode').value.trim().toUpperCase();
  if(roomCode.length<4){alert('Digite o código da sala');return}
  peer=new Peer();peer.on('open',()=>{
