@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="robots" content="noindex, nofollow">
+<title>Assistente Pessoal</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#123 0,#05070d 55%);color:#e8f4ff;min-height:100dvh;display:flex;flex-direction:column}
+  header{padding:18px 20px 6px;display:flex;justify-content:space-between;align-items:center}
+  h1{font-size:20px;letter-spacing:.35em;margin:0;font-weight:700}
+  h1 span{color:#57c8ff}
+  #status{font-size:12px;color:#9fd8ff;border:1px solid #1d4b66;padding:5px 10px;border-radius:999px;background:rgba(20,60,90,.35)}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 16px;gap:14px;max-width:760px;width:100%;margin:0 auto}
+  #orbWrap{position:relative;width:210px;height:210px;margin-top:8px;cursor:pointer}
+  #orb{position:absolute;inset:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff1ff,#57c8ff 35%,#1166aa 65%,#062a4a);box-shadow:0 0 60px #1b8fd6aa,inset 0 0 40px #dff7ff88;transition:transform .25s}
+  .ring{position:absolute;inset:0;border-radius:50%;border:2px solid #57c8ff55;animation:spin 14s linear infinite}
+  .ring.r2{inset:12px;border-style:dashed;animation-duration:9s;animation-direction:reverse}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  body.listening #orb{transform:scale(1.12);box-shadow:0 0 90px #57c8ff}
+  body.speaking #orb{animation:pulse .7s ease-in-out infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+  #hint{color:#a9cbe0;font-size:14px;text-align:center}
+  #chat{width:100%;flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px;min-height:180px}
+  .msg{max-width:86%;padding:11px 14px;border-radius:18px;line-height:1.45;font-size:15px;white-space:pre-wrap;backdrop-filter:blur(8px)}
+  .me{align-self:flex-end;background:#0d5f96;color:#fff;border-bottom-right-radius:6px}
+  .ai{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-bottom-left-radius:6px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#dff3ff;border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer}
+  form{display:flex;gap:10px;width:100%;padding:12px 16px calc(14px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+  input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;color:#fff;padding:14px 18px;font-size:16px;outline:none}
+  button{border:0;border-radius:999px;padding:0 20px;font-size:15px;font-weight:600;cursor:pointer}
+  #send{background:#57c8ff;color:#03263d}
+  #mic{background:#10283d;color:#bff1ff;border:1px solid #2a6b96;width:54px;padding:0;font-size:20px}
+  body.listening #mic{background:#d63b3b;color:#fff}
+  small{color:#7fa6bd;text-align:center;padding:0 16px 8px}
+  @media (min-width:760px){
+    main{max-width:980px}
+    #orbWrap{width:260px;height:260px}
+    .msg{font-size:16px;max-width:72%}
+    form{max-width:980px}
+    h1{font-size:24px}
+  }
+  #btnContinuo.on{background:#0d5f96;color:#fff;border-color:#57c8ff}
+</style>
+</head>
+<body>
+<header><h1>ASSIS<span>TENTE</span></h1><div id="status">pronto</div></header>
+<main>
+  <div id="orbWrap" title="Toque para falar"><div class="ring"></div><div class="ring r2"></div><div id="orb"></div></div>
+  <div id="hint">Toque no núcleo ou no microfone e fale comigo, Jose.</div>
+  <div class="chips">
+    <button class="chip" data-q="Simule uma fatura de 500 reais">Simular fatura de R$ 500</button>
+    <button class="chip" data-q="Quais são minhas vendas?">Minhas vendas</button>
+    <button class="chip" data-q="Pesquise energia solar em Goianésia">Pesquisar na web</button>
+    <button class="chip" data-q="Que horas são?">Que horas são?</button>
+  </div>
+  <div id="chat"></div>
+</main>
+<form id="form">
+  <button type="button" id="mic" aria-label="Falar">🎙️</button>
+  <input id="text" placeholder="Fale ou digite: simule fatura de 800, registre venda..." autocomplete="off">
+  <button id="send">Enviar</button>
+</form>
+<div class="chips">
+  <button class="chip" id="btnContinuo">💬 Conversa contínua: desligada</button>
+  <button class="chip" id="btnMemoria">🧠 O que você lembra de mim?</button>
+  <button class="chip" id="btnPin">🔒 Criar/trocar PIN</button>
+  <button class="chip" id="btnApagar">🗑️ Apagar memória</button>
+</div>
+<small>Suas conversas ficam salvas só neste aparelho. Ninguém vê pelo GitHub.</small>
+<script>
+/* ===== CONFIG =====
+   Cole aqui a URL do seu backend (Apps Script / Supabase / Cloudflare Worker)
+   que chama a API de IA. Nunca coloque chave de API neste arquivo. */
+const AI_ENDPOINT = "";
+const NOME = "Jose";
+const $ = s => document.querySelector(s);
+const chat = $("#chat"), statusEl = $("#status");
+let historico = JSON.parse(localStorage.getItem("jarvis_historico") || "[]");
+let memoria = JSON.parse(localStorage.getItem("jarvis_memoria") || "[]");
+let vendas = JSON.parse(localStorage.getItem("jarvis_vendas") || "[]");
+function salvar(){
+  localStorage.setItem("jarvis_historico", JSON.stringify(historico.slice(-100)));
+  localStorage.setItem("jarvis_memoria", JSON.stringify(memoria.slice(-100)));
+  localStorage.setItem("jarvis_vendas", JSON.stringify(vendas));
+}
+
+function bolha(texto, quem){
+  const d=document.createElement("div"); d.className="msg "+quem; d.textContent=texto;
+  chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d;
+}
+function falar(texto){
+  try{
+    speechSynthesis.cancel();
+    const limpo=texto.replace(/[*#_`>•]/g,"").replace(/\n+/g,". ");
+    const frases=limpo.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[limpo];
+    const v=speechSynthesis.getVoices().find(v=>v.lang && v.lang.toLowerCase().startsWith("pt"));
+    frases.forEach((f,i)=>{
+      const u=new SpeechSynthesisUtterance(f.trim());
+      u.lang="pt-BR"; u.rate=1.03; u.pitch=0.92; if(v) u.voice=v;
+      if(i===0) u.onstart=()=>{document.body.classList.add("speaking");statusEl.textContent="falando";};
+      if(i===frases.length-1) u.onend=()=>{
+        document.body.classList.remove("speaking"); statusEl.textContent="pronto";
+        if(conversaContinua && !ouvindo) setTimeout(ouvir,350);
+      };
+      speechSynthesis.speak(u);
+    });
+  }catch(e){}
+}
+function responder(texto){ bolha(texto,"ai"); historico.push({role:"assistant",content:texto}); salvar(); falar(texto); }
+const brl = n => n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const numero = t => { const m=t.replace(/\./g,"").replace(",",".").match(/(\d+(?:\.\d+)?)/); return m?parseFloat(m[1]):null; };
+
+let conversaContinua = localStorage.getItem("jarvis_continuo")==="1";
+function aprenderSozinho(q){
+  const padroes=[
+    [/meu nome (?:e|é)\s+([A-Za-zÀ-ÿ ]{2,40})/i, m=>"O nome dele é "+m[1].trim()],
+    [/moro em\s+([A-Za-zÀ-ÿ ]{2,40})/i, m=>"Mora em "+m[1].trim()],
+    [/trabalho (?:com|de|na|no)\s+(.{3,60})/i, m=>"Trabalha com "+m[1].trim()],
+    [/minha empresa (?:e|é|se chama)\s+(.{2,50})/i, m=>"A empresa dele é "+m[1].trim()],
+    [/eu prefiro\s+(.{3,80})/i, m=>"Prefere "+m[1].trim()],
+    [/eu gosto de\s+(.{3,80})/i, m=>"Gosta de "+m[1].trim()],
+    [/n[aã]o gosto de\s+(.{3,80})/i, m=>"Não gosta de "+m[1].trim()],
+    [/meu cliente\s+([A-Za-zÀ-ÿ ]{2,40})/i, m=>"Tem um cliente chamado "+m[1].trim()],
+    [/minha esposa (?:e|é|se chama)\s+([A-Za-zÀ-ÿ ]{2,40})/i, m=>"A esposa dele se chama "+m[1].trim()],
+    [/meu aniversario (?:e|é)\s+(.{3,40})/i, m=>"O aniversário dele é "+m[1].trim()],
+  ];
+  let aprendeu=false;
+  for(const [re,fmt] of padroes){
+    const m=q.match(re);
+    if(m){ const fato=fmt(m).replace(/[.!?]+$/,"");
+      if(!memoria.some(x=>x.toLowerCase()===fato.toLowerCase())){ memoria.push(fato); aprendeu=true; } }
+  }
+  if(aprendeu) salvar();
+  return aprendeu;
+}
+function cerebroLocal(q){
+  const t=q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const n=numero(t);
+  const lembrar=q.match(/^(?:jarvis[, ]*)?(?:lembre(?:-se)?(?: de)? que|guarde que|anote que)\s+(.+)/i);
+  if(lembrar){ memoria.push(lembrar[1].trim()); salvar();
+    return "Guardado na minha memória, "+NOME+": "+lembrar[1].trim()+". Vou lembrar disso nas próximas conversas neste aparelho."; }
+  if(/o que voce lembra|o que sabe sobre mim|sua memoria/.test(t)){
+    if(!memoria.length) return "Ainda não guardei nada sobre você. Diga: lembre que... e eu guardo aqui no aparelho.";
+    return "O que eu lembro de você:\n"+memoria.map(m=>"• "+m).join("\n");
+  }
+  if(/apague.*memoria|esqueca tudo|limpe.*conversa/.test(t)){
+    memoria=[]; historico=[]; salvar(); chat.innerHTML="";
+    return "Memória e conversa apagadas deste aparelho.";
+  }
+  if(/^(oi|ola|ei|jarvis|bom dia|boa tarde|boa noite)\b/.test(t))
+    return `Olá, ${NOME}. Sistemas prontos. Posso simular fatura, registrar e consultar vendas, pesquisar na web e conversar. O que vamos fazer?`;
+  if(/hora/.test(t)) return "Agora são "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+".";
+  if(/data|dia e hoje|que dia/.test(t)) return "Hoje é "+new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+".";
+  if(/(simul|fatura|conta de luz|desconto)/.test(t) && n){
+    return `Simulação para fatura de ${brl(n)} em Goianésia: no primeiro mês, com 50% de desconto, fica cerca de ${brl(n*0.5)}. Nos meses seguintes, com 20% de desconto, fica cerca de ${brl(n*0.8)} por mês. Economia estimada de ${brl(n*0.2)} todo mês depois do primeiro.`;
+  }
+  if(/registr.*venda|vendi|nova venda/.test(t) && n){
+    const cliente=(q.match(/para\s+(.+?)(?:\s+de\s+r?\$?\s*\d|$)/i)||[])[1]||"cliente";
+    vendas.push({cliente:cliente.trim(),valor:n,data:new Date().toISOString()});
+    localStorage.setItem("jarvis_vendas",JSON.stringify(vendas));
+    return `Venda registrada: ${brl(n)} para ${cliente.trim()}. Total acumulado: ${brl(vendas.reduce((s,v)=>s+v.valor,0))} em ${vendas.length} venda(s).`;
+  }
+  if(/venda|vendi quanto|faturamento/.test(t)){
+    if(!vendas.length) return "Ainda não há vendas registradas aqui. Diga, por exemplo: registre uma venda de 1200 reais para Maria.";
+    const total=vendas.reduce((s,v)=>s+v.valor,0);
+    const ultimas=vendas.slice(-5).map(v=>`• ${v.cliente}: ${brl(v.valor)}`).join("\n");
+    return `Você tem ${vendas.length} venda(s), total de ${brl(total)}.\nÚltimas:\n${ultimas}`;
+  }
+  if(/pesquis|procure|busque|google/.test(t)){
+    const termo=q.replace(/.*?(pesquise|procure|busque)\s*/i,"").trim()||q;
+    window.open("https://www.google.com/search?q="+encodeURIComponent(termo),"_blank");
+    return `Pesquisando por ${termo}. Abri os resultados para você.`;
+  }
+  if(/solarinvest|credito de energia|placa/.test(t))
+    return "A SolarInvest vende crédito de energia, não placa solar. Em Goianésia: 50% de desconto na fatura no primeiro mês e 20% fixo nos meses seguintes, sem placa e sem obra. Quer que eu simule com um valor de fatura?";
+  if(/quem e voce|seu nome/.test(t))
+    return `Eu sou o JARVIS, seu assistente pessoal, ${NOME}. No modo local eu simulo, registro vendas e pesquiso. Com a API conectada, eu converso e pesquiso com cérebro completo.`;
+  return null;
+}
+
+async function perguntar(q){
+  if(!q.trim()) return;
+  bolha(q,"me"); historico.push({role:"user",content:q}); aprenderSozinho(q); salvar();
+  statusEl.textContent="pensando";
+  const local=cerebroLocal(q);
+  if(local && !AI_ENDPOINT){ responder(local); return; }
+  if(AI_ENDPOINT){
+    try{
+      const r=await fetch(AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({message:q,history:historico.slice(-20),memoria,vendas})});
+      const j=await r.json();
+      if(Array.isArray(j.memoria_nova)){
+        j.memoria_nova.forEach(f=>{ if(f && !memoria.some(x=>x.toLowerCase()===String(f).toLowerCase())) memoria.push(String(f)); });
+        salvar();
+      }
+      responder(j.reply||local||"Não consegui responder agora.");
+      return;
+    }catch(e){ if(local){responder(local);return;} }
+  }
+  responder("Entendi. No modo local eu ainda não sei responder isso com profundidade. Conecte a API no backend conforme o README e eu passo a conversar e pesquisar de verdade. Enquanto isso, posso simular fatura, registrar vendas e pesquisar na web.");
+}
+
+/* Voz: reconhecimento pt-BR (Chrome/Android) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, ouvindo=false;
+function ouvir(){
+  if(!SR){ responder("Este navegador não suporta reconhecimento de voz. Use o Chrome no Android ou digite sua pergunta."); return; }
+  if(ouvindo){ rec.stop(); return; }
+  rec=new SR(); rec.lang="pt-BR"; rec.interimResults=true; rec.maxAlternatives=1;
+  rec.onstart=()=>{ouvindo=true;document.body.classList.add("listening");statusEl.textContent="ouvindo";speechSynthesis.cancel();};
+  rec.onend=()=>{ouvindo=false;document.body.classList.remove("listening");if(statusEl.textContent==="ouvindo")statusEl.textContent="pronto";};
+  rec.onerror=e=>{ouvindo=false;document.body.classList.remove("listening");statusEl.textContent="pronto";
+    if(e.error==="not-allowed") responder("Preciso de permissão do microfone para ouvir você.");};
+  rec.onresult=e=>{
+    let parcial="", final="";
+    for(const r of e.results){ if(r.isFinal) final+=r[0].transcript; else parcial+=r[0].transcript; }
+    if(parcial) $("#hint").textContent="“"+parcial+"”";
+    if(final){ $("#hint").textContent="Toque no núcleo ou no microfone e fale comigo, Jose."; perguntar(final); }
+  };
+  rec.start();
+}
+$("#mic").onclick=ouvir;
+$("#orbWrap").onclick=()=>{ if(speechSynthesis.speaking){ speechSynthesis.cancel(); document.body.classList.remove("speaking"); } ouvir(); };
+function atualizarContinuo(){
+  const b=$("#btnContinuo");
+  b.textContent="💬 Conversa contínua: "+(conversaContinua?"ligada":"desligada");
+  b.classList.toggle("on",conversaContinua);
+}
+$("#btnContinuo").onclick=()=>{
+  conversaContinua=!conversaContinua;
+  localStorage.setItem("jarvis_continuo", conversaContinua?"1":"0");
+  atualizarContinuo();
+  responder(conversaContinua
+    ? "Conversa contínua ligada. Pode falar comigo como com uma pessoa: eu respondo e volto a ouvir sozinho. Toque no núcleo para me interromper."
+    : "Conversa contínua desligada. Toque no microfone quando quiser falar.");
+};
+atualizarContinuo();
+$("#form").onsubmit=e=>{e.preventDefault();const v=$("#text").value;$("#text").value="";perguntar(v);};
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>perguntar(c.dataset.q));
+/* PIN local opcional: protege a tela neste aparelho (hash, nunca o PIN puro) */
+async function hashPin(pin){
+  const buf=await crypto.subtle.digest("SHA-256", new TextEncoder().encode("jarvis:"+pin));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function verificarPin(){
+  const salvo=localStorage.getItem("jarvis_pin");
+  if(!salvo) return true;
+  for(let i=0;i<3;i++){
+    const pin=prompt("JARVIS bloqueado. Digite seu PIN:");
+    if(pin===null) return false;
+    if(await hashPin(pin)===salvo) return true;
+    alert("PIN incorreto.");
+  }
+  return false;
+}
+$("#btnPin").onclick=async()=>{
+  const pin=prompt("Crie um PIN de 4 a 8 números para bloquear o JARVIS neste aparelho (deixe vazio para remover):");
+  if(pin===null) return;
+  if(pin===""){ localStorage.removeItem("jarvis_pin"); responder("PIN removido."); return; }
+  if(!/^\d{4,8}$/.test(pin)){ alert("Use de 4 a 8 números."); return; }
+  localStorage.setItem("jarvis_pin", await hashPin(pin));
+  responder("PIN criado. Na próxima abertura, só entra com ele.");
+};
+$("#btnMemoria").onclick=()=>perguntar("O que você lembra de mim?");
+$("#btnApagar").onclick=()=>{ if(confirm("Apagar memória e conversa deste aparelho?")) perguntar("Apague sua memória"); };
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+(async()=>{
+  if(!(await verificarPin())){
+    document.querySelector("main").innerHTML="<p style='text-align:center;padding:40px'>🔒 Bloqueado. Recarregue a página e digite o PIN.</p>";
+    return;
+  }
+  historico.slice(-30).forEach(h=>bolha(h.content, h.role==="user"?"me":"ai"));
+  if(!historico.length) bolha(`Olá, ${NOME}. JARVIS pronto. Toque no núcleo e fale comigo.`,"ai");
+  else bolha(`Bem-vindo de volta, ${NOME}. Lembro de ${memoria.length} coisa(s) sobre você e da nossa conversa anterior.`,"ai");
+})();
+</script>
+</body>
+</html>
