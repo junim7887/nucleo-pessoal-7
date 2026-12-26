@@ -160,6 +160,7 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 
 #drawPile{position:fixed;left:3vw;top:13vh;z-index:9}
 #table{transition:background 1s ease}
+#drawPile{position:fixed!important;left:2.5vw!important;top:12vh!important;z-index:40!important}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -349,7 +350,7 @@ function joinRoom2(){mode='guest';
   });
   hostConn.on('error',()=>alert('Não achei essa sala. Confira o código.'));
  })}
-function showGame(label){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}document.getElementById('home').style.display='none';
+function showGame(label){document.getElementById('drawPile').style.display='flex';try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}document.getElementById('home').style.display='none';
  const g=document.getElementById('game');g.style.display='flex';
  document.getElementById('roomLabel').textContent=label;
  document.getElementById('emotes').innerHTML=EMOTES.map(e=>`<button onclick="act({t:'emote',e:'${e}'})">${e}</button>`).join('')}
@@ -430,6 +431,7 @@ function showEmote(pid,e){const seat=document.getElementById('seat-'+pid);
  if(seat){b.style.left=seat.style.left;b.style.top=seat.style.top}
  else{b.style.left='50%';b.style.top='88%'}
  document.getElementById('table').appendChild(b);setTimeout(()=>b.remove(),2400)}
+document.body.appendChild(document.getElementById('drawPile'));document.getElementById('drawPile').style.display='none';
 document.getElementById('btnCreate').addEventListener('click',createRoom);
 document.getElementById('btnJoin').addEventListener('click',joinRoom);
 document.getElementById('btnSolo').addEventListener('click',startSolo);
