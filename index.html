@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Uno com Amigos</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#111827">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="peerjs.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:radial-gradient(circle at 50% 35%,#14532d,#052e16 70%);color:#fff;min-height:100dvh;overflow-x:hidden}
 #home{max-width:460px;margin:auto;padding:28px 18px}h1{font-size:44px;text-align:center;margin:10px}h1 span{color:#facc15}
@@ -178,14 +178,14 @@ function broadcast(){if(mode==='host'){for(const id in conns)conns[id].send({t:'
  view=sanitize(me.id);render()}
 function broadcastEmote(pid,e){if(mode==='host')for(const id in conns)conns[id].send({t:'emote',pid,e});showEmote(pid,e)}
 function act(a){if(mode==='guest'){hostConn.send({t:'action',a})}else doAction(me.id,a)}
-function myName(){const n=document.getElementById('myName').value.trim();if(!n){alert('Escreva seu nome primeiro 🙂');return null}me.name=n;return n}
+function myName(){const n=document.getElementById('myName').value.trim()||'Jogador';me.name=n;return n}
 function startSolo(){if(!myName())return;mode='solo';const bots=[];
  const names=['Robô Zé','Robô Maria','Robô Chico','Robô Ana','Robô Léo'];
  for(let i=0;i<+document.getElementById('botCount').value;i++)bots.push({id:'bot'+i,name:names[i],bot:true});
  showGame('Você x bots');newGame([{id:me.id,name:me.name},...bots])}
 let lobbyPlayers=[];
 function createRoom(){if(!myName())return;mode='host';
- roomCode=Math.random().toString(36).slice(2,8).toUpperCase();
+ roomCode=Math.random().toString(36).slice(2,8).toUpperCase();document.getElementById('lobby').style.display='block';document.getElementById('roomCode').textContent=roomCode;document.getElementById('lobbyHint').textContent='Criando a sala, um instante...';
  peer=new Peer('uno-amigos-'+roomCode);
  peer.on('open',()=>{document.getElementById('lobby').style.display='block';
   document.getElementById('roomCode').textContent=roomCode;
@@ -198,7 +198,7 @@ function createRoom(){if(!myName())return;mode='host';
    if(d.t==='action')doAction(conn._pid||d.pid,d.a);
    if(d.t==='hello')conn._pid=d.id;
  })});
- peer.on('error',e=>alert('Erro de conexão: '+e.type+'. Tente criar de novo.'))}
+ peer.on('error',e=>{document.getElementById('lobby').style.display='block';document.getElementById('lobbyHint').textContent='Erro de conexão ('+e.type+'). Toque em Criar sala de novo.'})}
 function renderLobby(){document.getElementById('lobbyList').innerHTML=lobbyPlayers.map(p=>'👤 '+esc(p.name)).join('<br>')}
 function hostStart(){if(lobbyPlayers.length<2){alert('Espere pelo menos 1 amigo entrar, ou jogue com bots.');return}
  showGame('Sala '+roomCode);newGame(lobbyPlayers)}
