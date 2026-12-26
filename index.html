@@ -377,8 +377,9 @@ function render(){if(!view)return;animateEvent(view.event);const n=view.players.
  const myIdx=view.players.findIndex(p=>p.id===me.id);
  const seats=document.getElementById('seats');seats.innerHTML='';
  view.players.forEach((p,i)=>{if(i===myIdx)return;
-  const rel=(i-myIdx+n)%n,ang=Math.PI/2+rel*(2*Math.PI/n);
-  const x=50+40*Math.cos(ang),y=50-38*Math.sin(ang);
+  const rel=(i-myIdx+n)%n;
+  const slots=[[50,13],[11,40],[89,40],[20,15],[80,15],[11,68],[89,68],[35,12],[65,12]];
+  const [x,y]=slots[(rel-1)%slots.length];
   const d=document.createElement('div');d.className='seat'+(view.turn===i?' turn':'');
   d.style.left=x+'%';d.style.top=y+'%';d.id='seat-'+p.id;
   const backs=Array.from({length:Math.min(p.count,13)},(_,k)=>`<i style="transform:rotate(${(k-Math.min(p.count,13)/2)*5}deg) translateX(${k*7-Math.min(p.count,13)*3.5}px)"></i>`).join('');
