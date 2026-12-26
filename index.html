@@ -151,6 +151,12 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 .seat{width:124px}.backs{height:52px}.backs i{width:34px;height:50px}
 .plate .nm{font-size:13px}
 #center{top:46%}
+
+#center{gap:0}
+#drawPile{position:absolute;left:4%;top:8%;z-index:5;transform:rotate(-8deg)}
+#drawPile:before{content:'comprar';position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;color:#fff;text-shadow:0 2px 4px #000}
+.fly{position:fixed;z-index:60;width:52px;height:76px;border-radius:9px;border:3px solid #fff;background:#111;color:#facc15;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;pointer-events:none;box-shadow:0 16px 32px rgba(0,0,0,.55);transition:all .65s cubic-bezier(.25,.8,.3,1)}
+.fly.face{font-size:26px}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -201,7 +207,7 @@ function label(card){return {skip:'⊘',rev:'⇄','+2':'+2','+4':'+4',wild:'★'
 function sub(card){return {skip:'pula',rev:'inverte','+2':'compra 2','+4':'compra 4',wild:'coringa'}[card.v]||''}
 
 function newGame(players){
- S={players:players.map(p=>({...p,hand:[]})),deck:buildDeck(),discard:[],turn:0,dir:1,color:null,pending:0,phase:'play',drew:false,log:'',winner:null,swapFor:null,unoPending:null};
+ S={players:players.map(p=>({...p,hand:[]})),deck:buildDeck(),discard:[],turn:0,dir:1,color:null,pending:0,phase:'play',drew:false,log:'',winner:null,swapFor:null,unoPending:null,event:null,seq:0};
  for(let r=0;r<7;r++)for(const p of S.players)p.hand.push(drawCard());
  let first;do{first=drawCard();if(first.c==='wild')S.deck.push(first)}while(first.c==='wild');
  S.discard.push(first);S.color=first.c;
@@ -225,7 +231,7 @@ function doAction(pid,a){
  if(a.t==='emote'){broadcastEmote(pid,a.e);return}
  if(a.t==='uno'){if(S.unoPending===pid){S.unoPending=null;S.log=S.players[pi].name+' gritou UNO! 📣'}broadcast();return}
  if(a.t==='catch'){const ti=S.players.findIndex(x=>x.id===a.target);
-   if(S.unoPending===a.target&&ti>=0&&ti!==pi){S.players[ti].hand.push(drawCard(),drawCard());
+   if(S.unoPending===a.target&&ti>=0&&ti!==pi){emit({t:'draw',pid:a.target,count:2});S.players[ti].hand.push(drawCard(),drawCard());
    S.log='🚨 '+S.players[pi].name+' pegou '+S.players[ti].name+': não gritou UNO! Comprou 2 cartas de castigo.';S.unoPending=null}
    broadcast();return}
  if(S.phase==='swap'){
@@ -238,9 +244,9 @@ function doAction(pid,a){
  if(pi!==S.turn)return;
  const p=S.players[pi];
  if(a.t==='draw'){
-   if(S.pending>0){for(let i=0;i<S.pending;i++)p.hand.push(drawCard());
+   if(S.pending>0){emit({t:'draw',pid,count:S.pending});for(let i=0;i<S.pending;i++)p.hand.push(drawCard());
      S.log=p.name+' comprou '+S.pending+' cartas acumuladas! 😱';S.pending=0;advance(1);}
-   else if(!S.drew){const c=drawCard();p.hand.push(c);S.drew=true;
+   else if(!S.drew){emit({t:'draw',pid,count:1});const c=drawCard();p.hand.push(c);S.drew=true;
      S.log=p.name+' comprou 1 carta.'+(playable(c)?' Pode jogar!':'');
      if(!p.hand.some(playable)){S.log+=' Sem jogada, passa a vez.';advance(1)}}
    broadcast();maybeBot();return;
@@ -249,7 +255,7 @@ function doAction(pid,a){
  if(a.t==='play'){
    const card=p.hand[a.i];if(!card||!playable(card))return;
    if(card.c==='wild'&&!a.color)return;
-   p.hand.splice(a.i,1);S.discard.push(card);S.color=card.c==='wild'?a.color:card.c;S.drew=false;
+   p.hand.splice(a.i,1);S.discard.push(card);emit({t:'play',pid,card});S.color=card.c==='wild'?a.color:card.c;S.drew=false;
    S.log=p.name+' jogou '+label(card)+(card.c==='wild'?' e escolheu '+CN[S.color]:' '+CN[card.c])+'.';
    if(p.hand.length===1){S.unoPending=pid;S.log+=' Ficou com 1 carta: precisa gritar UNO!'}else if(S.unoPending===pid)S.unoPending=null;
    if(p.hand.length===0){S.winner=p.name;S.log='🏆 '+p.name+' venceu!';broadcast();return}
@@ -274,7 +280,7 @@ function maybeBot(){if(S&&S.unoPending){const victim=S.players.find(x=>x.id===S.
  clearTimeout(botTimer);if(!S||S.winner)return;
  const cur=S.phase==='swap'?S.players.find(p=>p.id===S.swapFor):S.players[S.turn];
  if(cur&&cur.bot)botTimer=setTimeout(()=>botAct(cur),1100)}
-function botAct(p){
+function botAct(p){if(Math.random()<0.18)setTimeout(()=>doAction(p.id,{t:'emote',e:EMOTES[Math.floor(Math.random()*EMOTES.length)]}),500);
  if(S.phase==='swap'){const others=S.players.filter(x=>x.id!==p.id);
    others.sort((a,b)=>a.hand.length-b.hand.length);doAction(p.id,{t:'swap',target:others[0].id});return}
  const idxs=p.hand.map((c,i)=>playable(c)?i:-1).filter(i=>i>=0);
@@ -292,7 +298,8 @@ function score(c){return c.v==='+4'?9:c.v==='+2'?8:c.v==='7'?7:c.v==='0'?6:c.v==
 function sanitize(forId){return{players:S.players.map(p=>({id:p.id,name:p.name,bot:!!p.bot,
  count:p.hand.length,hand:p.id===forId?p.hand:null})),
  discard:topCard(),color:S.color,turn:S.turn,dir:S.dir,pending:S.pending,phase:S.phase,
- swapFor:S.swapFor,unoPending:S.unoPending,drew:S.drew,log:S.log,winner:S.winner,deckCount:S.deck.length}}
+ swapFor:S.swapFor,unoPending:S.unoPending,event:S.event,drew:S.drew,log:S.log,winner:S.winner,deckCount:S.deck.length}}
+function emit(ev){S.seq++;S.event={...ev,seq:S.seq}}
 function broadcast(){if(mode==='host'){for(const id in conns)conns[id].send({t:'state',s:sanitize(id)})}
  view=sanitize(me.id);render()}
 function broadcastEmote(pid,e){if(mode==='host')for(const id in conns)conns[id].send({t:'emote',pid,e});showEmote(pid,e)}
@@ -346,7 +353,24 @@ function showGame(label){try{document.documentElement.requestFullscreen&&documen
 function esc(s){return s.replace(/[<>&"]/g,'')}
 
 /* render */
-function render(){if(!view)return;const n=view.players.length;
+let lastSeq=0;
+function animateEvent(ev){if(!ev||ev.seq===lastSeq)return;lastSeq=ev.seq;
+ const deck=document.getElementById('drawPile').getBoundingClientRect();
+ const disc=document.getElementById('discard').getBoundingClientRect();
+ const seat=document.getElementById('seat-'+ev.pid);
+ const target=seat?seat.getBoundingClientRect():{left:innerWidth/2-26,top:innerHeight-110,width:52,height:76};
+ if(ev.t==='draw'){for(let k=0;k<ev.count;k++){setTimeout(()=>{
+   const f=document.createElement('div');f.className='fly';f.textContent='UNO';
+   f.style.left=deck.left+'px';f.style.top=deck.top+'px';document.body.appendChild(f);
+   requestAnimationFrame(()=>{f.style.left=(target.left+target.width/2-26)+'px';f.style.top=(target.top+target.height/2-38)+'px';f.style.transform='rotate(14deg) scale(.8)';f.style.opacity='.25'});
+   setTimeout(()=>f.remove(),720)},k*420)}}
+ if(ev.t==='play'){const f=document.createElement('div');f.className='fly face '+(ev.card.c==='wild'?'wild':ev.card.c);
+   f.textContent=label(ev.card);f.style.left=(target.left+target.width/2-26)+'px';f.style.top=(target.top+target.height/2-38)+'px';
+   document.body.appendChild(f);
+   requestAnimationFrame(()=>{f.style.left=(disc.left+disc.width/2-26)+'px';f.style.top=(disc.top+disc.height/2-38)+'px';f.style.transform='rotate(-8deg) scale(1.25)'});
+   setTimeout(()=>f.remove(),700)}
+}
+function render(){if(!view)return;animateEvent(view.event);const n=view.players.length;
  const myIdx=view.players.findIndex(p=>p.id===me.id);
  const seats=document.getElementById('seats');seats.innerHTML='';
  view.players.forEach((p,i)=>{if(i===myIdx)return;
