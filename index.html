@@ -161,6 +161,10 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 #drawPile{position:fixed;left:3vw;top:13vh;z-index:9}
 #table{transition:background 1s ease}
 #drawPile{position:fixed!important;left:2.5vw!important;top:12vh!important;z-index:40!important}
+
+#drawArrow{position:absolute;left:16%;top:44%;z-index:12;display:none;flex-direction:column;align-items:center;font-size:64px;color:#facc15;text-shadow:0 0 18px #f59e0b,0 4px 8px #000;cursor:pointer;animation:arrowbounce .6s ease-in-out infinite alternate}
+#drawArrow span{font-size:16px;font-weight:900;color:#fff}
+@keyframes arrowbounce{from{transform:translateX(14px)}to{transform:translateX(-14px)}}
 </style></head><body>
 <div id="home">
 <h1>UNO <span>Amigos</span></h1>
@@ -181,7 +185,7 @@ h1{color:#facc15;text-shadow:3px 3px 0 #7f1d1d,0 14px 34px rgba(0,0,0,.5)}
 <div id="topbar"><span id="roomLabel"></span><span id="turnLabel"></span><button style="width:auto;padding:7px 12px;margin:0" class="ghost" onclick="location.reload()">Sair</button></div>
 <div id="table"><div id="dirArrow"><div></div></div><div id="seats"></div>
 <div id="center"><div class="pile" id="drawPile" onclick="act({t:'draw'})">UNO</div><div class="pile" id="discard"></div></div>
-<div id="pending"></div></div>
+<div id="pending"></div><div id="drawArrow" onclick="act({t:'draw'})">⬅<span>comprar</span></div></div>
 <div id="log"></div>
 <div id="actions"><button id="passBtn" class="sec" onclick="act({t:'pass'})" style="display:none">Passar a vez</button><button id="unoBtn" onclick="act({t:'uno'})" style="display:none">UNO!</button></div>
 <div id="hand"></div>
@@ -401,6 +405,8 @@ function render(){if(!view)return;animateEvent(view.event);const n=view.players.
  document.getElementById('turnLabel').textContent=view.winner?'Fim de jogo':myTurn?'⭐ Sua vez!':'Vez de '+view.players[view.turn].name;
  document.getElementById('drawPile').style.outline=myTurn?'4px solid #facc15':'none';
  document.getElementById('unoBtn').style.display=view.unoPending===me.id?'block':'none';
+ const needDraw=myTurn&&(view.pending>0||!(view.players[myIdx].hand||[]).some(playableView));
+ document.getElementById('drawArrow').style.display=needDraw?'flex':'none';
  document.getElementById('passBtn').style.display=myTurn&&view.drew&&!view.pending?'block':'none';
  const hand=document.getElementById('hand');hand.innerHTML='';
  const myHand=view.players[myIdx].hand||[];
